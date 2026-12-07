@@ -15,7 +15,7 @@ body{margin:0;padding:12px;overflow-x:hidden;font-family:system-ui,"Noto Sans Ta
 <div id="heard"></div>
 <div id="bill"></div>
 <div id="total" style="display:none"><span>மொத்தம்</span><b id="tot">₹0</b></div>
-<p class="small">சொல்லுங்கள்: "இரண்டு டீ, ஒரு வடை". 2 வினாடி நிறுத்தினால் மொத்தம் சொல்லும். "ரத்து" என்றால் அழிக்கும்.</p>
+<p class="small">சொல்லுங்கள்: "இரண்டு டீ, ஒரு வடை". 2 வினாடி நிறுத்தினால் மொத்தம் சொல்லும். "ரத்து" என்றால் அழிக்கும். "இன்னும் ஒரு டீ" என்றால் சேர்க்கும். "திருத்து" என்றால் கடைசியை மாற்றும் ("திருத்து மூன்று டீ" அல்லது "திருத்து" சொல்லி பிறகு சரியானதை சொல்லுங்கள்). "நீக்கு" என்றால் கடைசியை எடுக்கும்.</p>
 <button class="btn" id="vo">🔊 குரல்</button><button class="btn" id="ed">✏️ விலை மாற்று</button>
 <div id="plist"></div>
 <script>
@@ -117,15 +117,46 @@ function show(lines,total){
   $("bill").innerHTML=lines.map(l=>`<div class="line"><span>${l.item.name} × ${l.qty}</span><span>₹${l.qty*l.item.price}</span></div>`).join("");
   $("total").style.display=lines.length?"flex":"none";$("tot").textContent="₹"+total;
 }
-function process(){
-  const text=buf.trim();buf="";if(!text)return;
-  if(CANCEL.some(c=>text.toLowerCase().includes(c))){show([],0);$("heard").textContent="கேட்டது: "+text+" → ரத்து";restart();return}
-  const p=parseOrder(text,getItems());
-  if(!p.lines.length){$("heard").textContent="புறக்கணித்தது: "+text;restart();return}
-  const total=p.lines.reduce((a,l)=>a+l.qty*l.item.price,0);
-  $("heard").textContent="கேட்டது: "+text;show(p.lines,total);
+let order=[],fixing=false;
+const ADDW=["இன்னும்","மேலும்","இன்னொரு","இன்னொன்னு","கூட","add","more"];
+const FIXW=["திருத்து","திருத்த","திருத்தம்","மாத்து","மாற்று","மாற்ற","correct","edit"];
+const DELW=["நீக்கு","நீக்க","எடு","remove"];
+const hasW=(toks,ws)=>toks.some(t=>ws.some(w=>t===w||(t.startsWith(w)&&t.length-w.length<=3&&w.length>=3)));
+function put(l){const ex=order.find(o=>o.item.id===l.item.id);if(ex){ex.qty+=l.qty;order.splice(order.indexOf(ex),1);order.push(ex)}else order.push({item:l.item,qty:l.qty})}
+function putSet(l){const ex=order.find(o=>o.item.id===l.item.id);if(ex)order.splice(order.indexOf(ex),1);order.push({item:l.item,qty:l.qty})}
+function finish(text,note){
+  const total=order.reduce((a,l)=>a+l.qty*l.item.price,0);
+  $("heard").textContent="கேட்டது: "+text+(note?" → "+note:"");show(order,total);
   try{rec&&rec.abort()}catch(e){}
   speak(total,()=>restart());
+}
+function process(){
+  const text=buf.trim();buf="";if(!text)return;
+  const low=text.toLowerCase();
+  const toks=low.split(/\s+/).map(cleanTok).filter(Boolean);
+  if(CANCEL.some(c=>low.includes(c))){order=[];fixing=false;show([],0);$("heard").textContent="கேட்டது: "+text+" → ரத்து";restart();return}
+  const items=getItems();
+  const p=parseOrder(text,items);
+  if(hasW(toks,FIXW)||fixing){
+    const wasFixing=fixing;fixing=false;
+    if(!order.length){if(wasFixing&&p.lines.length){p.lines.forEach(put);finish(text,"திருத்தியது")}else{$("heard").textContent="திருத்த எதுவும் இல்லை";restart()}return}
+    const last=order[order.length-1];
+    if(p.lines.length){order.pop();p.lines.forEach(putSet);finish(text,"திருத்தியது")}
+    else{
+      const n=toks.map(toNum).find(x=>x!==null&&x!==undefined);
+      if(n!==undefined&&n!==null&&n>0){last.qty=n;finish(text,"திருத்தியது")}
+      else if(wasFixing){$("heard").textContent="புரியவில்லை: "+text+" (மீண்டும் சொல்லுங்கள்)";fixing=true;restart()}
+      else{order.pop();fixing=true;show(order,order.reduce((a,l)=>a+l.qty*l.item.price,0));$("heard").textContent="கடைசி "+last.item.name+" நீக்கப்பட்டது. சரியானதை சொல்லுங்கள்…";restart()}
+    }
+    return;
+  }
+  if(hasW(toks,DELW)&&!p.lines.length){
+    if(!order.length){restart();return}
+    const gone=order.pop();finish(text,gone.item.name+" நீக்கப்பட்டது");return
+  }
+  if(!p.lines.length){$("heard").textContent="புறக்கணித்தது: "+text;restart();return}
+  if(hasW(toks,ADDW)){p.lines.forEach(put);finish(text,"சேர்த்தது")}
+  else{order=[];p.lines.forEach(put);finish(text)}
 }
 function restart(){
   if(!running||speaking)return;

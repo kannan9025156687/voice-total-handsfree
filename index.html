@@ -2581,9 +2581,9 @@ function startRec(){
   };
   rec.onerror=e=>{
     const er=e.error||"";
-    if(er==="not-allowed"||er==="service-not-allowed"){running=false;status("மைக் அனுமதி இல்லை. Chrome-ல் அனுமதி கொடுத்து மீண்டும் தொடங்கவும்","err")}
+    if(er==="not-allowed"||er==="service-not-allowed"){running=false;status("மைக் அனுமதி இல்லை. Chrome-ல் அனுமதி கொடுத்து மீண்டும் தொடங்கவும்","err");$("start").textContent="🎤 தொடங்கு (ஒரு முறை தட்டவும்)"}
     else if(er==="network"){status("இணையம் தேவை. மீண்டும் முயற்சிக்கிறது…","err")}
-    else if(er==="language-not-supported"){running=false;status("தமிழ் பேச்சு அறிதல் இந்த போனில் இல்லை","err")}
+    else if(er==="language-not-supported"){running=false;status("தமிழ் பேச்சு அறிதல் இந்த போனில் இல்லை","err");$("start").textContent="🎤 தொடங்கு (ஒரு முறை தட்டவும்)"}
   };
   // never finalise here: a short gap inside one order must not cut the order
   rec.onend=()=>{ carry=buf; sessionText=""; consumed=""; if(running)restart(); };

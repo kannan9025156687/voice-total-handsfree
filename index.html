@@ -18,7 +18,7 @@ body{margin:0;padding:10px 10px 24px;overflow-x:hidden;overflow-anchor:none;font
 .r2{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .bd{background:#2b1d18;color:#fff;border-radius:10px;padding:0 8px;font-size:17px;line-height:24px;display:none;flex:none}
 #acts{display:flex;gap:8px;margin-top:10px}
-.act{flex:1;min-height:60px;font-size:20px;border-radius:14px;border:1px solid #ccc;background:#fff;cursor:pointer}
+.act{flex:1;min-height:60px;font-size:clamp(15px,4.4vw,20px);border-radius:14px;border:1px solid #ccc;background:#fff;cursor:pointer;padding:0 4px;line-height:1.15;white-space:nowrap}
 #qrbox{display:none;text-align:center;margin-top:14px}
 #qr{width:min(70vw,260px);margin:auto}
 #status{font-size:19px;margin:8px 0;padding:8px;border-radius:12px;background:#eee}
@@ -34,6 +34,19 @@ details{margin-top:10px}
 .mode{flex:1;min-height:50px;font-size:19px;border-radius:12px;border:2px solid #e3d8d0;background:#fff;color:#2b1d18;cursor:pointer}
 .mode.on{background:#2b1d18;color:#fff;border-color:#2b1d18}
 #voice{margin-top:8px}
+#report{position:fixed;inset:0;background:#fdfbf8;z-index:20;overflow-y:auto;padding:10px 10px 30px}
+#rhead{position:sticky;top:0;z-index:21;background:#fdfbf8;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:2px solid #eadfd7}
+#rhead b{font-size:22px}
+.rsec{margin-top:14px}
+.rsec h3{font-size:18px;margin:0 0 6px;color:#6a5a53;font-weight:600}
+.rbig{font-size:min(15vw,58px);line-height:1.05;font-weight:700}
+.rrow{display:flex;align-items:center;gap:8px;font-size:20px;padding:5px 0;border-bottom:1px solid #eee}
+.rrow .h{width:66px;flex:none;color:#6a5a53;font-size:18px}
+.rrow .v{flex:none;min-width:74px;text-align:right;font-weight:600}
+.rbarw{flex:1;display:flex;align-items:center;min-width:20px}
+.rbar{height:14px;background:#2b1d18;border-radius:7px;opacity:.7;min-width:2px}
+.rnote{font-size:15px;color:#7a6a63;margin-top:10px;line-height:1.4}
+.cbtn{width:100%;min-height:60px;font-size:20px;border-radius:14px;border:0;background:#2b1d18;color:#fff;margin-top:10px}
 </style></head><body>
 <div id="top">
   <div id="totrow"><span id="totlbl">மொத்தம்</span><b id="tot">₹0</b></div>
@@ -53,10 +66,15 @@ details{margin-top:10px}
   <details><summary class="small">கேட்ட வார்த்தைகள் (பதிவு)</summary><pre id="heardlog" style="white-space:pre-wrap;font-size:14px;color:#6a5a53"></pre></details>
 </div>
 <div id="acts">
-  <button class="act" id="undo">↩︎ கடைசி நீக்கு</button>
+  <button class="act" id="undo">↩︎ நீக்கு</button>
   <button class="act" id="newb">புது பில்</button>
+  <button class="act" id="rep">அறிக்கை</button>
 </div>
 <div id="qrbox"><div id="qr"></div><div class="small">UPI மூலம் பணம் செலுத்த ஸ்கேன் செய்யவும்</div></div>
+<div id="report" style="display:none">
+  <div id="rhead"><b>விற்பனை அறிக்கை</b><button class="act" id="rclose" style="max-width:150px">✕ மூடு</button></div>
+  <div id="rbody"></div>
+</div>
 <details><summary class="small">விலைப் பட்டியல் / விலை மாற்று</summary><button class="btn" id="ed">✏️ விலை மாற்று</button><div id="plist"></div></details>
 <script>
 /* qrcode-generator 2.0.4, MIT, (c) Kazuhiko Arase. Runs fully in this page; nothing is sent anywhere. */
@@ -2563,10 +2581,10 @@ function stripEcho(t){
 function handle(text){
   const low=text.toLowerCase();
   const toks=low.split(/\s+/).map(cleanTok).filter(Boolean);
-  if(CANCEL.some(c=>low.includes(c))){order=[];fixing=false;show([],0);$("heard").textContent="கேட்டது: "+text+" → பில் ரத்து";return}
-  if(hasW(toks,DONEW)){order=[];fixing=false;show([],0);$("heard").textContent="கேட்டது: "+text+" → பில் முடிந்தது";sayText("சரி");return}
+  if(CANCEL.some(c=>low.includes(c))){closeBill();$("heard").textContent="கேட்டது: "+text+" → பில் ரத்து";return}
+  if(hasW(toks,DONEW)){closeBill();$("heard").textContent="கேட்டது: "+text+" → பில் முடிந்தது";sayText("சரி");return}
   const newBill=hasW(toks,NEWW);
-  if(newBill){order=[];fixing=false;show([],0)}
+  if(newBill){closeBill()}
   const items=getItems();
   const p=parseOrder(text,items);
   lastUnk=p.unknown.filter(w=>!hasW([w],ADDW)&&!hasW([w],FIXW)&&!hasW([w],DELW)&&!hasW([w],NEWW)&&!hasW([w],DONEW));
@@ -2663,7 +2681,7 @@ function addOne(id){const it=getItems().find(i=>i.id===id);if(!it)return;put({it
 function subOne(id){const l=order.find(o=>o.item.id===id);if(!l)return;l.qty--;if(l.qty<=0)order.splice(order.indexOf(l),1);render()}
 function undoLast(){if(!order.length)return;const l=order[order.length-1];l.qty--;if(l.qty<=0)order.splice(order.indexOf(l),1);render()}
 $("undo").onclick=undoLast;
-$("newb").onclick=()=>{order=[];fixing=false;render()};
+$("newb").onclick=closeBill;
 $("lang").onclick=()=>{lang=lang==="ta-IN"?"en-IN":"ta-IN";$("lang").textContent="மொழி: "+(lang==="ta-IN"?"தமிழ்":"English");if(running){try{rec.onend=null;rec.abort()}catch(e){};restart()}};
 function stopVoice(){
   running=false;clearTimeout(timer);clearTimeout(restartT);buf="";carry="";
@@ -2681,6 +2699,58 @@ function setMode(m){
 }
 $("mTouch").onclick=()=>setMode("touch");
 $("mVoice").onclick=()=>setMode("voice");
+const BK="vt-bills-v1";
+let bills=[];try{bills=JSON.parse(localStorage.getItem(BK)||"[]");if(!Array.isArray(bills))bills=[]}catch(e){bills=[]}
+function saveBill(){
+  if(!order.length)return;
+  bills.push({t:Date.now(),items:order.map(o=>({n:o.item.name,q:o.qty,p:o.item.price})),total:billTotal()});
+  if(bills.length>5000)bills=bills.slice(-5000);
+  try{localStorage.setItem(BK,JSON.stringify(bills))}catch(e){}
+}
+function closeBill(){saveBill();order=[];fixing=false;render()}
+function dayKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function hhmm(d){return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function csvText(){
+  const rows=[["date","time","item","qty","unit_price","line_total","bill_total"]];
+  bills.forEach(b=>{const d=new Date(b.t);
+    b.items.forEach(l=>rows.push([dayKey(d),hhmm(d),l.n,l.q,l.p,l.q*l.p,b.total]))});
+  return "\ufeff"+rows.map(r=>r.map(c=>{const s=String(c);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(",")).join("\r\n");
+}
+function downloadCSV(){
+  const blob=new Blob([csvText()],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="sales-"+dayKey(new Date())+".csv";
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+function openReport(){
+  const now=new Date(),today=dayKey(now);
+  const tb=bills.filter(b=>dayKey(new Date(b.t))===today);
+  const tot=tb.reduce((a,b)=>a+b.total,0);
+  const it={};tb.forEach(b=>b.items.forEach(l=>{const o=it[l.n]||(it[l.n]={q:0,r:0});o.q+=l.q;o.r+=l.q*l.p}));
+  const hrs=new Array(24).fill(0);tb.forEach(b=>{hrs[new Date(b.t).getHours()]+=b.total});
+  const maxh=Math.max(1,...hrs);
+  const itRows=Object.keys(it).sort((a,b)=>it[b].r-it[a].r).map(k=>`<div class="rrow"><span class="l" style="flex:1">${k}</span><span class="h" style="width:52px;text-align:right">${it[k].q}</span><span class="v">₹${it[k].r}</span></div>`).join("")||'<div class="rrow"><span class="l" style="flex:1">இன்று விற்பனை இல்லை</span></div>';
+  const hrRows=hrs.map((v,h)=>v?`<div class="rrow"><span class="h">${h}:00</span><div class="rbarw"><div class="rbar" style="width:${Math.round(v/maxh*100)}%"></div></div><span class="v">₹${v}</span></div>`:"").join("")||'<div class="rrow"><span class="l" style="flex:1">—</span></div>';
+  const days=[];for(let i=0;i<7;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);const k=dayKey(d);
+    const db=bills.filter(b=>dayKey(new Date(b.t))===k);days.push({k,d,n:db.length,t:db.reduce((a,b)=>a+b.total,0)})}
+  const dayRows=days.map(x=>`<div class="rrow"><span class="h" style="width:64px">${x.k.slice(8)}/${x.k.slice(5,7)}</span><span class="l" style="flex:1">${x.n} பில்${x.k===today?" · இன்று":""}</span><span class="v">₹${x.t}</span></div>`).join("");
+  const week=days.reduce((a,x)=>a+x.t,0);
+  $("rbody").innerHTML=`
+    <div class="rsec"><h3>இன்று (${today})</h3>
+      <div class="rbig">₹${tot}</div>
+      <div class="rrow"><span class="l" style="flex:1">பில் எண்ணிக்கை</span><span class="v">${tb.length}</span></div>
+    </div>
+    <div class="rsec"><h3>பொருள் வாரியாக (இன்று)</h3>${itRows}</div>
+    <div class="rsec"><h3>மணி வாரியாக (இன்று)</h3>${hrRows}</div>
+    <div class="rsec"><h3>கடைசி 7 நாட்கள் · மொத்தம் ₹${week}</h3>${dayRows}</div>
+    <div class="rsec"><h3>பேக்கப்</h3>
+      <button class="cbtn" id="rcsv">⬇️ CSV பதிவிறக்கம் (${bills.length} பில்)</button>
+      <div class="rnote">இந்த விற்பனைத் தகவல் இந்தப் போனின் browser-ல் மட்டும் சேமிக்கப்படுகிறது. Browser data / "Clear site data" செய்தால் போய்விடும். அவ்வப்போது CSV எடுத்து WhatsApp-ல் அனுப்பி வைத்துக்கொள்ளுங்கள்.</div>
+    </div>`;
+  $("report").style.display="block";$("report").scrollTop=0;
+  const c=$("rcsv");if(c)c.onclick=downloadCSV;
+}
+$("rep").onclick=openReport;
+$("rclose").onclick=()=>{$("report").style.display="none"};
 buildGrid();plist();render();setMode("touch");
 // test hook: open the page with #t=<sentence> to push a sentence through the same parser (no mic needed)
 try{if(location.hash.indexOf('#t=')===0){var _q=decodeURIComponent(location.hash.slice(3));setTimeout(function(){process(_q)},500)}}catch(e){}

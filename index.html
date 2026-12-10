@@ -4,11 +4,11 @@ body{margin:0;padding:10px 10px 24px;overflow-x:hidden;font-family:system-ui,"No
 #top{position:sticky;top:0;z-index:5;background:#fdfbf8;padding:4px 0 6px;border-bottom:2px solid #eadfd7}
 #totrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 #totlbl{font-size:20px;color:#6a5a53}
-#tot{font-size:min(19vw,74px);line-height:1;letter-spacing:-1px}
+#tot{font-size:min(18vw,70px);line-height:1;letter-spacing:-1px}
 #sum{font-size:17px;color:#6a5a53;min-height:22px;word-break:break-word}
-#grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
 @media(min-width:520px){#grid{grid-template-columns:1fr 1fr 1fr}}
-.ib{position:relative;display:flex;min-height:76px;border:2px solid #e3d8d0;border-radius:16px;background:#fff;overflow:hidden}
+.ib{position:relative;display:flex;min-height:70px;border:2px solid #e3d8d0;border-radius:16px;background:#fff;overflow:hidden}
 .ib.on{border-color:#2b1d18;background:#fff6ea}
 .add{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:6px 4px 6px 12px;cursor:pointer;user-select:none}
 .nm{font-size:clamp(17px,4.8vw,25px);font-weight:600;line-height:1.15;word-break:break-word}
@@ -28,25 +28,34 @@ body{margin:0;padding:10px 10px 24px;overflow-x:hidden;font-family:system-ui,"No
 #start{min-height:64px;font-size:22px;border:0;border-radius:16px;background:#2b1d18;color:#fff;width:100%;cursor:pointer}
 .pl{display:flex;justify-content:space-between;font-size:19px;padding:6px 0;border-bottom:1px solid #eee}.pl input{width:76px;font-size:19px}
 details{margin-top:10px}
+@media(max-height:790px){.ib{min-height:60px}.nm{font-size:clamp(14px,4.3vw,22px)}#tot{font-size:min(16vw,60px)}.mode{min-height:44px;font-size:18px}#top{padding:2px 0 4px}#acts .act{min-height:54px}#sum{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+#modes{display:flex;gap:8px;margin-top:8px}
+.mode{flex:1;min-height:50px;font-size:19px;border-radius:12px;border:2px solid #e3d8d0;background:#fff;color:#2b1d18;cursor:pointer}
+.mode.on{background:#2b1d18;color:#fff;border-color:#2b1d18}
+#voice{margin-top:8px}
 </style></head><body>
 <div id="top">
   <div id="totrow"><span id="totlbl">மொத்தம்</span><b id="tot">₹0</b></div>
   <div id="sum">பொருளைத் தட்டுங்கள்</div>
+  <div id="modes">
+    <button class="mode on" id="mTouch">👆 தட்டு</button>
+    <button class="mode" id="mVoice">🎤 குரல்</button>
+  </div>
 </div>
 <div id="grid"></div>
+<div id="voice" style="display:none">
+  <button id="start">🎤 தொடங்கு</button>
+  <div id="status">நிறுத்தப்பட்டுள்ளது</div>
+  <div id="heard"></div>
+  <div><button class="btn" id="lang">மொழி: தமிழ்</button><button class="btn" id="vo">🔊 குரல்</button></div>
+  <p class="small">தமிழ் அறிதல் சத்தமான கடையில் தவறாக வரும். "மொழி: English" தட்டி "two tea one coffee" என்றும் சொல்லலாம். "தட்டு" திரையில் பொத்தான்கள் எப்போதும் வேலை செய்யும்; பில் ஒன்றே.</p>
+  <details><summary class="small">கேட்ட வார்த்தைகள் (பதிவு)</summary><pre id="heardlog" style="white-space:pre-wrap;font-size:14px;color:#6a5a53"></pre></details>
+</div>
 <div id="acts">
   <button class="act" id="undo">↩︎ கடைசி நீக்கு</button>
   <button class="act" id="newb">புது பில்</button>
 </div>
 <div id="qrbox"><div id="qr"></div><div class="small">UPI மூலம் பணம் செலுத்த ஸ்கேன் செய்யவும்</div></div>
-<details id="vpanel"><summary class="small">🎤 குரல் வழி (விருப்பம் — தேவை இல்லை)</summary>
-  <button id="start">🎤 தொடங்கு</button>
-  <div id="status">நிறுத்தப்பட்டுள்ளது</div>
-  <div id="heard"></div>
-  <div><button class="btn" id="lang">மொழி: தமிழ்</button><button class="btn" id="vo">🔊 குரல்</button></div>
-  <p class="small">தமிழ் அறிதல் சத்தமான கடையில் தவறாக வரும். "மொழி: English" தட்டி "two tea one coffee" என்றும் சொல்லலாம். பொத்தான்கள் எப்போதும் வேலை செய்யும்.</p>
-  <details><summary class="small">கேட்ட வார்த்தைகள் (பதிவு)</summary><pre id="heardlog" style="white-space:pre-wrap;font-size:14px;color:#6a5a53"></pre></details>
-</details>
 <details><summary class="small">விலைப் பட்டியல் / விலை மாற்று</summary><button class="btn" id="ed">✏️ விலை மாற்று</button><div id="plist"></div></details>
 <script>
 /* qrcode-generator 2.0.4, MIT, (c) Kazuhiko Arase. Runs fully in this page; nothing is sent anywhere. */
@@ -2655,7 +2664,23 @@ function undoLast(){if(!order.length)return;const l=order[order.length-1];l.qty-
 $("undo").onclick=undoLast;
 $("newb").onclick=()=>{order=[];fixing=false;render()};
 $("lang").onclick=()=>{lang=lang==="ta-IN"?"en-IN":"ta-IN";$("lang").textContent="மொழி: "+(lang==="ta-IN"?"தமிழ்":"English");if(running){try{rec.onend=null;rec.abort()}catch(e){};restart()}};
-buildGrid();plist();render();
+function stopVoice(){
+  running=false;clearTimeout(timer);clearTimeout(restartT);buf="";carry="";
+  try{rec&&(rec.onend=null,rec.onerror=null,rec.onresult=null,rec.abort())}catch(e){}
+  status("நிறுத்தப்பட்டுள்ளது");$("start").textContent="🎤 தொடங்கு";
+}
+let mode="touch";
+function setMode(m){
+  mode=m;
+  $("mTouch").classList.toggle("on",m==="touch");
+  $("mVoice").classList.toggle("on",m==="voice");
+  $("grid").style.display=m==="touch"?"grid":"none";
+  $("voice").style.display=m==="voice"?"block":"none";
+  if(m!=="voice"&&running)stopVoice();
+}
+$("mTouch").onclick=()=>setMode("touch");
+$("mVoice").onclick=()=>setMode("voice");
+buildGrid();plist();render();setMode("touch");
 // test hook: open the page with #t=<sentence> to push a sentence through the same parser (no mic needed)
 try{if(location.hash.indexOf('#t=')===0){var _q=decodeURIComponent(location.hash.slice(3));setTimeout(function(){process(_q)},500)}}catch(e){}
 </script></body></html>

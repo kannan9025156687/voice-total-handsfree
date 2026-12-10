@@ -10,7 +10,7 @@ body{margin:0;padding:10px 10px 24px;overflow-x:hidden;font-family:system-ui,"No
 @media(min-width:520px){#grid{grid-template-columns:1fr 1fr 1fr}}
 .ib{position:relative;display:flex;min-height:70px;border:2px solid #e3d8d0;border-radius:16px;background:#fff;overflow:hidden}
 .ib.on{border-color:#2b1d18;background:#fff6ea}
-.add{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:6px 4px 6px 12px;cursor:pointer;user-select:none}
+.add{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:6px 4px 6px 12px;cursor:pointer;user-select:none;border:0;background:transparent;color:inherit;font:inherit;text-align:left;min-width:0}
 .nm{font-size:clamp(17px,4.8vw,25px);font-weight:600;line-height:1.15;word-break:break-word}
 .pr{font-size:16px;color:#7a6a63}
 .mn{width:46px;border:0;border-left:1px solid #eee;background:#f6f0ea;font-size:26px;color:#6a5a53;cursor:pointer}
@@ -2644,7 +2644,7 @@ function buildGrid(){
   const g=$("grid");g.innerHTML="";
   getItems().forEach(it=>{
     const d=document.createElement("div");d.className="ib";d.dataset.id=String(it.id);
-    const a=document.createElement("div");a.className="add";
+    const a=document.createElement("button");a.className="add";a.setAttribute("aria-label",it.name+" ₹"+it.price);
     const nm=document.createElement("span");nm.className="nm";nm.textContent=it.name;
     const r2=document.createElement("div");r2.className="r2";
     const pr=document.createElement("span");pr.className="pr";pr.textContent="₹"+it.price;

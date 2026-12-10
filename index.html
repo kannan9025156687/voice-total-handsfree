@@ -2623,9 +2623,9 @@ function startRec(){
   };
   rec.onerror=e=>{
     const er=e.error||"";
-    if(er==="not-allowed"||er==="service-not-allowed"){running=false;status("மைக் அனுமதி இல்லை. Chrome-ல் அனுமதி கொடுத்து மீண்டும் தொடங்கவும்","err");$("start").textContent="🎤 தொடங்கு (ஒரு முறை தட்டவும்)"}
+    if(er==="not-allowed"||er==="service-not-allowed"){running=false;status("மைக் அனுமதி இல்லை. Chrome-ல் அனுமதி கொடுத்து மீண்டும் தொடங்கவும்","err");$("start").textContent="🎤 தொடங்கு"}
     else if(er==="network"){status("இணையம் தேவை. மீண்டும் முயற்சிக்கிறது…","err")}
-    else if(er==="language-not-supported"){running=false;status("தமிழ் பேச்சு அறிதல் இந்த போனில் இல்லை","err");$("start").textContent="🎤 தொடங்கு (ஒரு முறை தட்டவும்)"}
+    else if(er==="language-not-supported"){running=false;status("தமிழ் பேச்சு அறிதல் இந்த போனில் இல்லை","err");$("start").textContent="🎤 தொடங்கு"}
   };
   // never finalise here: a short gap inside one order must not cut the order
   rec.onend=()=>{ carry=buf; sessionText=""; consumed=""; if(running)restart(); };
@@ -2634,7 +2634,7 @@ function startRec(){
 async function wake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request("screen");wl.onrelease=()=>{wl=null}}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&running){wake();restart()}});
 $("start").onclick=()=>{
-  if(running){running=false;clearTimeout(timer);clearTimeout(restartT);buf="";carry="";try{rec.onend=null;rec.abort()}catch(e){}status("நிறுத்தப்பட்டுள்ளது");$("start").textContent="🎤 தொடங்கு (ஒரு முறை தட்டவும்)";return}
+  if(running){running=false;clearTimeout(timer);clearTimeout(restartT);buf="";carry="";try{rec.onend=null;rec.abort()}catch(e){}status("நிறுத்தப்பட்டுள்ளது");$("start").textContent="🎤 தொடங்கு";return}
   running=true;buf="";carry="";consumed="";$("start").textContent="⏹ நிறுத்து";try{speechSynthesis&&speechSynthesis.getVoices()}catch(e){}wake();startRec();
 };
 $("vo").onclick=()=>{voiceOn=!voiceOn;$("vo").textContent=voiceOn?"🔊 குரல்":"🔇 குரல் இல்லை"};

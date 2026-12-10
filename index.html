@@ -15,8 +15,9 @@ body{margin:0;padding:12px;overflow-x:hidden;font-family:system-ui,"Noto Sans Ta
 <div id="heard"></div>
 <div id="bill"></div>
 <div id="total" style="display:none"><span>மொத்தம்</span><b id="tot">₹0</b></div>
+<div id="hint" class="small" style="display:none;margin-top:6px">பில் தொடர்கிறது: அடுத்த பொருளைச் சொல்லுங்கள். புது வாடிக்கையாளருக்கு &quot;புது பில்&quot; என்று சொல்லுங்கள்.</div>
 <div id="qrbox" style="display:none;text-align:center;margin-top:12px"><div id="qr" style="width:min(80vw,320px);margin:auto"></div><div class="small">UPI மூலம் பணம் செலுத்த ஸ்கேன் செய்யவும்</div></div>
-<p class="small">சொல்லுங்கள்: "இரண்டு டீ, ஒரு காபி". 2 வினாடி நிறுத்தினால் மொத்தம் சொல்லும். "ரத்து" என்றால் அழிக்கும். "இன்னும் ஒரு டீ" என்றால் சேர்க்கும். "திருத்து" என்றால் கடைசியை மாற்றும் ("திருத்து மூன்று டீ" அல்லது "திருத்து" சொல்லி பிறகு சரியானதை சொல்லுங்கள்). "நீக்கு" என்றால் கடைசியை எடுக்கும்.</p>
+<p class="small">சொல்லுங்கள்: "ஒரு டீ, இரண்டு காபி, ஒரு முறுக்கு". பேசி முடித்து ஏறக்குறைய 2.5 வினாடி அமைதி இருந்தால் மொத்தம் வரும்; அதுவரை கேட்டுக்கொண்டே இருக்கும். ஒரு பொருள் சொன்ன பிறகு இன்னொன்றைச் சொல்லலாம், பில் தொடர்ந்து சேரும். புது வாடிக்கையாளருக்கு "புது பில்" (அல்லது "வணக்கம்") என்று சொல்லுங்கள்; "முடிந்தது" என்றால் பில் முடிந்து அழியும். "ரத்து" என்றால் அழிக்கும். "திருத்து" என்றால் கடைசியை மாற்றும் ("திருத்து மூன்று டீ" அல்லது "திருத்து" சொல்லி பிறகு சரியானதைச் சொல்லுங்கள்). "நீக்கு" என்றால் கடைசியை எடுக்கும்.</p>
 <details style="margin-top:8px"><summary class="small">கேட்ட வார்த்தைகள் (பதிவு)</summary><pre id="heardlog" style="white-space:pre-wrap;font-size:14px;color:#6a5a53"></pre></details>
 <button class="btn" id="vo">🔊 குரல்</button><button class="btn" id="ed">✏️ விலை மாற்று</button>
 <div id="plist"></div>
@@ -2347,7 +2348,7 @@ const ITEMS = [
 const NUMW = {
   1:['ஒன்று','ஒன்னு','ஒண்ணு','ஒன்','ஒரு','ஒண்டு','ஓர்','ஒன்ணு','ஒண்னு','ஒன்னூ','வொன்','ஒன்ன','ஒன்றே','ஓன்னு','வண்ணு','ஒன்னி','one','won','wan','1'],
   2:['இரண்டு','ரெண்டு','ரண்டு','இரெண்டு','இரு','ரெண்ட','ரெட்டு','ரெட்','ரென்','இரன்டு','இரண்','ரென்டு','இரன்டு','ரெண்டூ','இரண்டூ','ரண்டூ','ரெண்டும்','ரெண்','டூ','two','too','2'],
-  3:['மூன்று','மூணு','மூனு','முன்று','மூன்னு','மூண்ணு','மூணூ','மூன்','மும்மூன்று','மூனூ','மூணும்','மூடு','மூடும்','முடு','மூட்','முனு','மூனி','மூல்','த்ரீ','three','3'],
+  3:['மூன்று','மூணு','மூனு','முன்று','மூன்னு','மூண்ணு','மூணூ','மூன்','மும்மூன்று','மூனூ','மூணும்','த்ரீ','three','3'],
   4:['நான்கு','நாலு','நாளு','நான்','நாங்கு','நாலூ','நாடு','நால்','நாட்டு','நான்க','நாலும்','நாலுபேர்','போர்','four','for','fore','4'],
   5:['ஐந்து','அஞ்சு','ஐந்','அய்ந்து','அஞ்ச','ஐந்தூ','அஞ்சூ','அஞ்சும்','அன்சு','ஆஞ்சு','அஞ்சி','அஞ்சுபேர்','அய்ந்','பைவ்','five','5'],
   6:['ஆறு','அறு','ஆரு','ஆறூ','அரு','ஆர்','ஆறும்','சிக்ஸ்','சிக்ஸ','six','6'],
@@ -2381,19 +2382,20 @@ function sk(t) {
 const NUM = {}; const NUMSK = {};
 for (const k in NUMW) for (const w of NUMW[k]) { NUM[w] = +k; NUMSK[sk(w)] = +k; }
 const SUFFIX = ['ம்', 'யும்', 'உம்', 'வும்', 'ஐ', 'யை', 'ம'];
-const IGNORE = new Set(['மற்றும்', 'அப்புறம்', 'அப்பறம்', 'பிறகு', 'and', 'என்', 'தாங்க', 'போடுங்க', 'குடுங்க', 'கொடுங்க', 'வேணும்', 'வேண்டும்', 'அண்ணா', 'அக்கா', 'ப்ளீஸ்', 'எனக்கு']);
+const IGNORE = new Set(['மற்றும்', 'அப்புறம்', 'அப்பறம்', 'பிறகு', 'and', 'என்', 'தாங்க', 'போடுங்க', 'குடுங்க', 'கொடுங்க', 'வேணும்', 'வேண்டும்', 'அண்ணா', 'அக்கா', 'ப்ளீஸ்', 'எனக்கு', 'வணக்கம்', 'பில்', 'ஆர்டர்']);
 
                                                               
                                                           
 
 function cleanTok(t        ) { return t.toLowerCase().replace(/[.,!?;:।"'()]/g, '').trim(); }
 function toNum(t        )                {
-    t = t.replace(/[௦-௯]/g, (c) => String(c.charCodeAt(0) - 0x0BE6));
+    t = t.replace(/[௦-௯]/g, (c) => String(c.charCodeAt(0) - 0x0BE6)).replace(/[₹$]/g, '').trim();
     if (/^\d+$/.test(t)) return parseInt(t, 10);
-    if (t in NUM) return NUM[t];
+    if (t in NUM) return NUM[t];            // exact spelling always wins
     const k = sk(t);
     if (k in NUMSK) return NUMSK[k];
-    for (const n of [1, 2, 3]) {
+    // only a short suffix may be trimmed ("ஒன்றும்", "ரெண்டும்"); never chop the word itself
+    for (const n of [1, 2]) {
         const r = k.slice(0, -n);
         if (r.length >= 3 && r in NUMSK) return NUMSK[r];
     }
@@ -2414,7 +2416,22 @@ function findItem(t        , items        )              {
 function parseOrder(text        , items        )         {
     text = text.replace(/மினி\s*கோல்(ட்|டு|ட)/g, 'மினிகோல்டு').replace(/mini\s*gold/gi, 'minigold');
     text = text.replace(/[௦-௯]/g, (c) => String(c.charCodeAt(0) - 0x0BE6)).replace(/[.,!?;:।"'()\-\/+]/g, ' ').replace(/(\d)([^\d\s])/g, '$1 $2').replace(/([^\d\s])(\d)/g, '$1 $2');
-    const toks = text.split(/\s+/).map(cleanTok).filter(Boolean);
+    let toks = text.split(/\s+/).map(cleanTok).filter(Boolean);
+    // the recognizer sometimes runs the number and the item together: split them apart
+    { const fixed = [];
+      for (const t of toks) {
+        if (toNum(t) === null && !findItem(t, items)) {
+          let cut = null;
+          for (let i = 1; i < t.length - 1; i++) {
+            const a = t.slice(0, i), b = t.slice(i);
+            if (toNum(a) !== null && findItem(b, items)) { cut = [a, b]; break; }
+            if (findItem(a, items) && toNum(b) !== null) { cut = [a, b]; break; }
+          }
+          if (cut) fixed.push(cut[0], cut[1]); else fixed.push(t);
+        } else fixed.push(t);
+      }
+      toks = fixed;
+    }
     const used = new Array(toks.length).fill(false);
     const lines         = []; const unknown           = [];
     const itemAt                  = toks.map((t) => (toNum(t) === null ? findItem(t, items) : null));
@@ -2442,7 +2459,7 @@ function parseOrder(text        , items        )         {
     return { lines, unknown };
 }
 
-const PAUSE_MS=2000;
+const SILENCE_MS=2600;   // he must be quiet this long before the order is finalised
 const UPI_ID="BHARATPE2Y0K0E6Q3F25789@unitype";
 function upiUrl(t){return "upi://pay?pa="+UPI_ID+"&pn=KANNAN&am="+t.toFixed(2)+"&cu=INR"}
 function drawQR(t){const b=$("qrbox");if(!t){b.style.display="none";$("qr").innerHTML="";return}
@@ -2450,95 +2467,138 @@ function drawQR(t){const b=$("qrbox");if(!t){b.style.display="none";$("qr").inne
 const LS="vt-prices-v2";let prices={};try{prices=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){}
 const getItems=()=>ITEMS.map(i=>({...i,price:prices[i.id]??i.price}));
 const $=id=>document.getElementById(id);
-let running=false,voiceOn=true,speaking=false,rec=null,buf="",timer=null,wl=null,editing=false,restartT=null;
+let running=false,voiceOn=true,speaking=false,rec=null,buf="",carry="",consumed="",sessionText="",timer=null,wl=null,editing=false,restartT=null;
 const CANCEL=["ரத்து","ரத்தாகு","ரத்து செய்","cancel","clear"];
 function status(t,c){const s=$("status");s.textContent=t;s.className=c||""}
-function speak(total,done){
+function sayText(str,done){
+  done=done||function(){};
   if(!voiceOn||!window.speechSynthesis){done();return}
   speaking=true;const s=speechSynthesis;s.cancel();
-  const u=new SpeechSynthesisUtterance("மொத்தம் "+total+" ரூபாய்");u.lang="ta-IN";u.rate=.9;
+  const u=new SpeechSynthesisUtterance(str);u.lang="ta-IN";u.rate=.95;
   const v=s.getVoices().find(x=>x.lang.toLowerCase().replace("_","-").startsWith("ta"));if(v)u.voice=v;
   let fin=false;const end=()=>{if(fin)return;fin=true;speaking=false;done()};
-  u.onend=end;u.onerror=end;setTimeout(end,6000);s.speak(u);
+  u.onend=end;u.onerror=end;setTimeout(end,6000);try{s.speak(u)}catch(e){end()}
 }
+function speak(total,done){sayText("மொத்தம் "+total+" ரூபாய்",done)}
+let order=[],fixing=false;
+function billTotal(){return order.reduce((a,l)=>a+l.qty*l.item.price,0)}
+function billText(){return order.map(o=>o.item.name+"×"+o.qty).join(", ")}
 function show(lines,total){
   $("bill").innerHTML=lines.map(l=>`<div class="line"><span>${l.item.name} × ${l.qty}</span><span>₹${l.qty*l.item.price}</span></div>`).join("");
   $("total").style.display=lines.length?"flex":"none";$("tot").textContent="₹"+total;drawQR(total);
+  const h=$("hint");if(h)h.style.display=lines.length?"block":"none";
 }
-let order=[],fixing=false;
 const ADDW=["இன்னும்","மேலும்","இன்னொரு","இன்னொன்னு","கூட","add","more"];
 const FIXW=["திருத்து","திருத்த","திருத்தம்","மாத்து","மாற்று","மாற்ற","correct","edit"];
 const DELW=["நீக்கு","நீக்க","எடு","remove"];
+const NEWW=["புது","புதிய","புதிது","அடுத்த","வணக்கம்","new","next","கிளியர்","clear"];
+const DONEW=["முடிந்தது","முடிந்து","முடிஞ்சுது","done","finish"];
 const hasW=(toks,ws)=>toks.some(t=>ws.some(w=>t===w||(t.startsWith(w)&&t.length-w.length<=3&&w.length>=3)));
 function put(l){const ex=order.find(o=>o.item.id===l.item.id);if(ex){ex.qty+=l.qty;order.splice(order.indexOf(ex),1);order.push(ex)}else order.push({item:l.item,qty:l.qty})}
 function putSet(l){const ex=order.find(o=>o.item.id===l.item.id);if(ex)order.splice(order.indexOf(ex),1);order.push({item:l.item,qty:l.qty})}
 let lastUnk=[];const LOG=[];
 function logHeard(text,unk,res){LOG.unshift(text+(unk.length?'  [புரியாதது: '+unk.join(' ')+']':'')+'  → '+res);LOG.length=Math.min(LOG.length,12);const d=$('heardlog');if(d)d.textContent=LOG.join('\n')}
 function finish(text,note){
-  const total=order.reduce((a,l)=>a+l.qty*l.item.price,0);
-  $("heard").textContent="கேட்டது: "+text+(note?" → "+note:"")+(lastUnk.length?"   (புரியாதது: "+lastUnk.join(" ")+")":"");show(order,total);logHeard(text,lastUnk,order.map(o=>o.item.name+"×"+o.qty).join(", ")+" = ₹"+total);
-  try{rec&&rec.abort()}catch(e){}
-  speak(total,()=>restart());
+  const total=billTotal();
+  $("heard").textContent="கேட்டது: "+text+(note?" → "+note:"")+(lastUnk.length?"   (புரியாதது: "+lastUnk.join(" ")+")":"");
+  show(order,total);logHeard(text,lastUnk,billText()+" = ₹"+total);
+  speak(total);
 }
-function process(){
-  const text=buf.trim();buf="";if(!text)return;
+// our own spoken total comes back through the mic: drop "மொத்தம் … ரூபாய்" before parsing
+function stripEcho(t){
+  const flat=x=>sk(cleanTok(x)).replace(/[ாிீெேைொோ]/g,'');
+  const tk=t.split(/\s+/).filter(Boolean);const out=[];
+  for(let i=0;i<tk.length;i++){
+    if(flat(tk[i]).indexOf('மதத')===0){let j=i+1,hit=false;
+      while(j<tk.length&&j<=i+4){if(flat(tk[j]).indexOf('ருப')===0){hit=true;break}j++}
+      i=hit?j:i+3;continue}
+    if(flat(tk[i]).indexOf('ருப')===0)continue;
+    out.push(tk[i]);
+  }
+  return out.join(' ');
+}
+function handle(text){
   const low=text.toLowerCase();
   const toks=low.split(/\s+/).map(cleanTok).filter(Boolean);
-  if(CANCEL.some(c=>low.includes(c))){order=[];fixing=false;show([],0);$("heard").textContent="கேட்டது: "+text+" → ரத்து";restart();return}
+  if(CANCEL.some(c=>low.includes(c))){order=[];fixing=false;show([],0);$("heard").textContent="கேட்டது: "+text+" → பில் ரத்து";return}
+  if(hasW(toks,DONEW)){order=[];fixing=false;show([],0);$("heard").textContent="கேட்டது: "+text+" → பில் முடிந்தது";sayText("சரி");return}
+  const newBill=hasW(toks,NEWW);
+  if(newBill){order=[];fixing=false;show([],0)}
   const items=getItems();
-  const p=parseOrder(text,items);lastUnk=p.unknown.filter(w=>!hasW([w],ADDW)&&!hasW([w],FIXW)&&!hasW([w],DELW));
+  const p=parseOrder(text,items);
+  lastUnk=p.unknown.filter(w=>!hasW([w],ADDW)&&!hasW([w],FIXW)&&!hasW([w],DELW)&&!hasW([w],NEWW)&&!hasW([w],DONEW));
   if(hasW(toks,FIXW)||fixing){
     const wasFixing=fixing;fixing=false;
-    if(!order.length){if(wasFixing&&p.lines.length){p.lines.forEach(put);finish(text,"திருத்தியது")}else{$("heard").textContent="திருத்த எதுவும் இல்லை";restart()}return}
+    if(!order.length){
+      if(wasFixing&&p.lines.length){p.lines.forEach(put);finish(text,"திருத்தியது")}
+      else $("heard").textContent="திருத்த எதுவும் இல்லை";
+      return;
+    }
     const last=order[order.length-1];
     if(p.lines.length){order.pop();p.lines.forEach(putSet);finish(text,"திருத்தியது")}
     else{
       const n=toks.map(toNum).find(x=>x!==null&&x!==undefined);
       if(n!==undefined&&n!==null&&n>0){last.qty=n;finish(text,"திருத்தியது")}
-      else if(wasFixing){$("heard").textContent="புரியவில்லை: "+text+" (மீண்டும் சொல்லுங்கள்)";fixing=true;restart()}
-      else{order.pop();fixing=true;show(order,order.reduce((a,l)=>a+l.qty*l.item.price,0));$("heard").textContent="கடைசி "+last.item.name+" நீக்கப்பட்டது. சரியானதை சொல்லுங்கள்…";restart()}
+      else if(wasFixing){$("heard").textContent="புரியவில்லை: "+text+" (மீண்டும் சொல்லுங்கள்)";fixing=true}
+      else{order.pop();fixing=true;show(order,billTotal());$("heard").textContent="கடைசி "+last.item.name+" நீக்கப்பட்டது. சரியானதைச் சொல்லுங்கள்…"}
     }
     return;
   }
   if(hasW(toks,DELW)&&!p.lines.length){
-    if(!order.length){restart();return}
-    const gone=order.pop();finish(text,gone.item.name+" நீக்கப்பட்டது");return
+    if(!order.length)return;
+    const gone=order.pop();finish(text,gone.item.name+" நீக்கப்பட்டது");return;
   }
-  if(!p.lines.length){$("heard").textContent="புறக்கணித்தது: "+text;logHeard(text,lastUnk,"எதுவும் புரியவில்லை");restart();return}
-  if(hasW(toks,ADDW)){p.lines.forEach(put);finish(text,"சேர்த்தது")}
-  else{order=[];p.lines.forEach(put);finish(text)}
+  if(!p.lines.length){
+    if(newBill){$("heard").textContent="கேட்டது: "+text+" → புது பில் தயார்";return}
+    $("heard").textContent="புறக்கணித்தது: "+text;logHeard(text,lastUnk,"எதுவும் புரியவில்லை");return;
+  }
+  p.lines.forEach(put);
+  finish(text,newBill?"புது பில்":"சேர்த்தது");
 }
-function restart(){
-  if(!running||speaking)return;
-  clearTimeout(restartT);restartT=setTimeout(startRec,300);
+// one finalised stretch of speech goes through here
+function process(raw){
+  const text=stripEcho(String(raw||"").trim());
+  buf="";carry="";clearTimeout(timer);
+  if(text){try{handle(text)}catch(e){if(window.console)console.error(e)}}
+  restart();
 }
+function finalise(){ if(!running)return; const t=buf.trim(); if(!t)return; process(t) }
+function restart(){ if(!running)return; clearTimeout(restartT); restartT=setTimeout(startRec,350) }
 function startRec(){
-  if(!running||speaking)return;
+  if(!running)return;
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){status("இந்த browser-ல் பேச்சு அறிதல் இல்லை. Android Chrome பயன்படுத்தவும்","err");running=false;return}
-  try{rec&&(rec.onend=null,rec.abort())}catch(e){}
-  rec=new SR();rec.lang="ta-IN";rec.continuous=true;rec.interimResults=true;
+  try{rec&&(rec.onend=null,rec.onerror=null,rec.onresult=null,rec.abort())}catch(e){}
+  rec=new SR();rec.lang="ta-IN";rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
+  sessionText="";consumed="";
   rec.onresult=e=>{
-    let t="";for(const r of e.results)t+=r[0].transcript+" ";buf=t.trim();
+    let t="";for(const r of e.results)t+=r[0].transcript+" ";
+    t=t.replace(/\s+/g," ").trim();sessionText=t;
+    const fresh=(consumed&&t.indexOf(consumed)===0)?t.slice(consumed.length).trim():t;
+    buf=(carry?carry+" ":"")+fresh;
     $("heard").textContent="கேட்கிறது: "+buf;
-    clearTimeout(timer);timer=setTimeout(()=>{if(!speaking)process()},PAUSE_MS);
+    clearTimeout(timer);timer=setTimeout(finalise,SILENCE_MS);
   };
   rec.onerror=e=>{
-    if(e.error==="not-allowed"||e.error==="service-not-allowed"){running=false;status("மைக் அனுமதி இல்லை. Chrome-ல் அனுமதி கொடுத்து மீண்டும் தொடங்கவும்","err")}
-    else if(e.error==="network"){status("இணையம் தேவை. மீண்டும் முயற்சிக்கிறது…","err")}
-    else if(e.error==="language-not-supported"){running=false;status("தமிழ் பேச்சு அறிதல் இந்த போனில் இல்லை","err")}
+    const er=e.error||"";
+    if(er==="not-allowed"||er==="service-not-allowed"){running=false;status("மைக் அனுமதி இல்லை. Chrome-ல் அனுமதி கொடுத்து மீண்டும் தொடங்கவும்","err")}
+    else if(er==="network"){status("இணையம் தேவை. மீண்டும் முயற்சிக்கிறது…","err")}
+    else if(er==="language-not-supported"){running=false;status("தமிழ் பேச்சு அறிதல் இந்த போனில் இல்லை","err")}
   };
-  rec.onend=()=>{ if(buf&&!speaking){clearTimeout(timer);process();return} restart(); };
-  try{rec.start();status("🎤 கேட்கிறது…","on")}catch(e){restart()}
+  // never finalise here: a short gap inside one order must not cut the order
+  rec.onend=()=>{ carry=buf; sessionText=""; consumed=""; if(running)restart(); };
+  try{rec.start();status("🎤 கேட்கிறது… (சொல்லி முடிந்த பிறகு மொத்தம் வரும்)","on")}catch(e){restart()}
 }
 async function wake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request("screen");wl.onrelease=()=>{wl=null}}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&running){wake();restart()}});
 $("start").onclick=()=>{
-  if(running){running=false;clearTimeout(timer);try{rec.onend=null;rec.abort()}catch(e){}status("நிறுத்தப்பட்டுள்ளது");$("start").textContent="🎤 தொடங்கு (ஒரு முறை தட்டவும்)";return}
-  running=true;$("start").textContent="⏹ நிறுத்து";speechSynthesis&&speechSynthesis.getVoices();wake();startRec();
+  if(running){running=false;clearTimeout(timer);clearTimeout(restartT);buf="";carry="";try{rec.onend=null;rec.abort()}catch(e){}status("நிறுத்தப்பட்டுள்ளது");$("start").textContent="🎤 தொடங்கு (ஒரு முறை தட்டவும்)";return}
+  running=true;buf="";carry="";consumed="";$("start").textContent="⏹ நிறுத்து";try{speechSynthesis&&speechSynthesis.getVoices()}catch(e){}wake();startRec();
 };
 $("vo").onclick=()=>{voiceOn=!voiceOn;$("vo").textContent=voiceOn?"🔊 குரல்":"🔇 குரல் இல்லை"};
 function plist(){$("plist").innerHTML="";getItems().forEach(i=>{const d=document.createElement("div");d.className="pl";d.innerHTML=`<span>${i.id}. ${i.name}</span>`+(editing?`<label>₹ <input type=number inputmode=numeric min=0 value=${i.price}></label>`:`<span>₹${i.price}</span>`);const inp=d.querySelector("input");if(inp)inp.onchange=()=>{prices[i.id]=Math.max(0,parseInt(inp.value,10)||0);try{localStorage.setItem(LS,JSON.stringify(prices))}catch(e){}};$("plist").appendChild(d)})}
 $("ed").onclick=()=>{editing=!editing;$("ed").textContent=editing?"மூடு":"✏️ விலை மாற்று";plist()};
 plist();
+// test hook: open the page with #t=<sentence> to push a sentence through the same parser (no mic needed)
+try{if(location.hash.indexOf('#t=')===0){var _q=decodeURIComponent(location.hash.slice(3));setTimeout(function(){process(_q)},500)}}catch(e){}
 </script></body></html>
